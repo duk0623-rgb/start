@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Visual Rhythm Synchronization</title>
+    <style>
+        body, html { margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%; background-color: #000; }
+        #game-container { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        
+        .star { position: absolute; color: #ffd700; user-select: none; }
+        
+        /* 전체 별 회전 및 맥동 (회전 유지) */
+        @keyframes steady-rhythm {
+            0% { transform: scale(1) rotate(0deg); opacity: 0.5; }
+            50% { transform: scale(1.3) rotate(180deg); opacity: 1; }
+            100% { transform: scale(1) rotate(360deg); opacity: 0.5; }
+        }
+        .animate-star { animation: steady-rhythm 1.35s infinite linear; }
+        
+        /* 중심 큰 별: 사이렌 깜박임 효과 + 회전/맥동 유지 */
+        @keyframes siren-flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+        #center-star { 
+            font-size: 150px; z-index: 10; 
+            filter: drop-shadow(0 0 40px rgba(255, 215, 0, 0.9));
+            /* 회전/맥동과 사이렌 깜박임을 동시에 적용 */
+            animation: steady-rhythm 1.35s infinite linear, siren-flash 0.3s infinite; 
+        }
+        
+        #footer { position: absolute; bottom: 10px; width: 100%; text-align: center; color: rgba(255, 215, 0, 0.3); font-size: 10px; z-index: 20; }
+        #start-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); color: #ffd700; display: flex; justify-content: center; align-items: center; z-index: 200; font-size: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div id="start-layer" onclick="startTraining()"><span>Visual Rhythm Synchronization 시작</span></div>
+<div id="game-container">
+    <div id="center-star" class="star">⭐</div>
+    <div id="footer">Created by 한국시기능훈련센터 성서계명대점</div>
+</div>
+<script>
+    let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTripleRhythm() {
+        let now = audioCtx.currentTime;
+        playBeep(880, now, 0.15); playBeep(880, now + 0.6, 0.15); playBeep(440, now + 1.2, 0.3);
+    }
+    function playBeep(freq, time, duration) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.frequency.value = freq; gain.gain.setValueAtTime(0.3, time);
+        gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+        osc.start(time); osc.stop(time + duration);
+    }
+    async function startTraining() {
+        if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        document.getElementById('start-layer').style.display = 'none';
+        createConcentricStars();
+        playTripleRhythm(); setInterval(playTripleRhythm, 1800);
+    }
+    function createConcentricStars() {
+        const container = document.getElementById('game-container');
+        const layers = 5, starsPerLayer = [8, 12, 16, 20, 24], radii = [140, 220, 300, 380, 460];
+        for (let i = 0; i < layers; i++) {
+            for (let j = 0; j < starsPerLayer[i]; j++) {
+                const star = document.createElement('div');
+                star.className = 'star animate-star'; star.innerText = '⭐';
+                star.style.fontSize = (25 - i * 2) + 'px';
+                const angle = (j / starsPerLayer[i]) * Math.PI * 2;
+                star.style.left = `calc(50% + ${Math.cos(angle) * radii[i]}px)`;
+                star.style.top = `calc(50% + ${Math.sin(angle) * radii[i]}px)`;
+                container.appendChild(star);
+            }
+        }
+    }
+</script>
+</body>
+</html>
